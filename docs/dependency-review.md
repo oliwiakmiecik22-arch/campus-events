@@ -16,9 +16,9 @@ All candidate upgrades below were tried only in temporary copies. They are **not
 
 - SQLite 6.0.1 passed local Node 22 API and frontend tests in an earlier trial. Sequelize 6's published [SQLite support table](https://sequelize.org/releases/) lists SQLite 5, so this is not evidence of supported or Render-compatible operation.
 - Overriding `tar` to 8.1.5 and `node-gyp` to 12.4.0 removed the critical finding in a trial, but a clean SQLite source rebuild failed while extracting Node headers. Do not apply that override as-is.
-- Overriding `tar` to 7.5.24 and `node-gyp` to 12.4.0 allowed a SQLite source rebuild and the tests to pass on macOS with Node 22; the audit still reported high findings. Both overrides cross declared major-version ranges and Linux/Render compatibility was not established.
+- Overriding `tar` to 7.5.24 and `node-gyp` to 12.4.0 allowed a SQLite source rebuild and the tests to pass on macOS with Node 22 and 24; the audit still reported high findings. Both overrides cross declared major-version ranges and Linux/Render compatibility was not established.
 - Overriding Sequelize's UUID dependency to 11.1.1 removed the UUID audit finding and passed local tests, but crosses Sequelize's declared UUID major-version range. The tests do not establish compatibility with every Sequelize code path.
-- Changing Vue test-utils from 2.6.0 to 2.4.11 passed local tests and removed one moderate finding, but left the related dependency chain vulnerable. A downgrade was not adopted for that limited benefit.
+- Changing Vue test-utils from 2.6.0 to 2.4.11 passed local tests and removed one moderate finding, but left the related dependency chain vulnerable. A downgrade was not adopted for that limited benefit. A scoped minimatch 11 override also passed local tests and removed one finding in a fresh trial, but crossed the declared major-version range and left other findings; it was not adopted.
 
 ## Deployment-oriented checks
 
