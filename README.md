@@ -6,6 +6,8 @@ A student event application built from an [Advanced Development starter project]
 
 [View the mobile layout](docs/images/campus-mobile.jpg)
 
+[Dependency compatibility review](docs/dependency-review.md)
+
 The starter supplied the original application and assignment material. Subsequent commits in this fork add a Render deployment configuration, server-sent event notifications, an MCP endpoint and related tests. The history attributes these commits to `oliwiakkm22`; the starter architecture should not be presented as independent work. The assignment instructions below are retained for context.
 
 

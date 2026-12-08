@@ -1,0 +1,27 @@
+# Dependency compatibility review
+
+Reviewed 8 December 2026 against the lockfile on this branch. Run `npm audit` again before deployment: advisory data and available versions change.
+
+## Remaining paths
+
+- `sqlite3@5.1.7` brings `tar@6` and an optional `node-gyp@8` installation chain. The audit reports a critical `tar` advisory and additional high, moderate and low findings through that chain. These dependencies are involved in installing or building SQLite; an audit severity alone does not establish that the running service is exploitable.
+- `sequelize@6` depends on `uuid@8`. The reported UUID issue concerns v3, v5 and v6 calls with a supplied output buffer. This application defines integer-keyed models and does not directly use UUIDs; that observation is not a full assessment of all transitive use.
+- The Vue test-utils chain includes moderate findings in development dependencies. npm's proposed downgrade removed one finding in a local trial but did not clear the remaining chain.
+
+At review time npm reported 15 findings: one critical, three high, nine moderate and two low, including development dependencies. With `npm audit --omit=dev`, 11 findings remained; SQLite's install chain can still appear in the production dependency tree.
+
+## Compatibility trials
+
+All candidate upgrades below were tried only in temporary copies. They are **not included** in this branch.
+
+- SQLite 6.0.1 passed local Node 22 API and frontend tests in an earlier trial. Sequelize 6's published [SQLite support table](https://sequelize.org/releases/) lists SQLite 5, so this is not evidence of supported or Render-compatible operation.
+- Overriding `tar` to 8.1.5 and `node-gyp` to 12.4.0 removed the critical finding in a trial, but a clean SQLite source rebuild failed while extracting Node headers. Do not apply that override as-is.
+- Overriding `tar` to 7.5.24 and `node-gyp` to 12.4.0 allowed a SQLite source rebuild and the tests to pass on macOS with Node 22; the audit still reported high findings. Both overrides cross declared major-version ranges and Linux/Render compatibility was not established.
+- Overriding Sequelize's UUID dependency to 11.1.1 removed the UUID audit finding and passed local tests, but crosses Sequelize's declared UUID major-version range. The tests do not establish compatibility with every Sequelize code path.
+- Changing Vue test-utils from 2.6.0 to 2.4.11 passed local tests and removed one moderate finding, but left the related dependency chain vulnerable. A downgrade was not adopted for that limited benefit.
+
+## Deployment-oriented checks
+
+Clean installation, lint, 27 API tests, 11 frontend tests and the production build passed locally on Node 22 and 24. With Node 24, a local production-mode service using a disposable database served the frontend, health check, event list and event stream; unauthenticated MCP returned 401, and a fictitious registration returned 201.
+
+The local machine is macOS/arm64, not Render's Linux environment. The CI workflow is configured to test Node 22 and 24 on Ubuntu and build the frontend without deploying. No run was reported during this review. Confirm the CI results and the actual service's Node version and environment before merging. Render can select Node from `engines`, unless a higher-precedence service setting or version file is present; see [Render's Node version documentation](https://render.com/docs/node-version). No production endpoint, database, secret or deployment was changed during these checks.
