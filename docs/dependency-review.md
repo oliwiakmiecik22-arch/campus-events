@@ -10,6 +10,20 @@ Reviewed 8 December 2026 against the lockfile on this branch. Run `npm audit` ag
 
 At review time npm reported 15 findings: one critical, three high, nine moderate and two low, including development dependencies. With `npm audit --omit=dev`, 11 findings remained; SQLite's install chain can still appear in the production dependency tree.
 
+## Public API and participant data
+
+The current `GET /api/events/:id/registrations` route returns registration records, including names and email addresses, without authentication. The event create, update and delete routes are also public. Successful registrations log the participant's name and email address. These are code-level findings; this review did not retrieve live registration records or establish whether real participant data is present. The existing public deployment should be treated as a demo, not a service for real personal data.
+
+Until access and data handling are addressed, use fictitious participants only and do not promote the deployed registration flow. A safer production design would authenticate and authorize event management, avoid returning email addresses to public clients, and omit personal details from logs. Decide whether participant names need to be public, then implement the agreed behavior with integration tests and an assignment-compatible rollout. Changing these routes would affect the existing application contract and deployment; no such change is included here.
+
+## Potential impact and safer remediation
+
+- **SQLite installation chain:** The [critical tar advisory](https://github.com/advisories/GHSA-23hp-3jrh-7fpw) concerns exhaustion of disk or CPU when a vulnerable extractor processes a malicious archive. Here the affected package is in the SQLite install/build chain; the repository review did not establish an application endpoint that accepts tar archives. Treat dependency installation and its sources as the relevant exposure, and avoid extracting untrusted archives. Monitor for a supported driver and installer update; validate clean installs, source builds and deployment in a disposable Linux/Render environment before changing the driver.
+- **Sequelize / UUID:** The [UUID advisory](https://github.com/advisories/GHSA-w5hq-g745-h8pq) involves an output buffer passed to UUID v3, v5 or v6. The app does not directly use those operations, but transitive reachability has not been proven. Prefer an upstream Sequelize release with a supported fixed UUID dependency, followed by API, database and deployment tests, rather than forcing a major override.
+- **Test tooling:** The remaining glob and minimatch issues are in development tooling. Malicious patterns can cause excessive processing in affected versions. Keep CI inputs trusted, avoid feeding untrusted patterns to these tools, and update through supported test-tool releases when available.
+
+The audit reports dependency relationships, not proof of exploitability. SQLite 6, tar 7 and UUID 11 trials were useful compatibility evidence, but none establishes safe operation in the actual Render service. Do not run `npm audit fix --force` as a substitute for testing.
+
 ## Compatibility trials
 
 All candidate upgrades below were tried only in temporary copies. They are **not included** in this branch.

@@ -6,7 +6,9 @@ A student event application built from an [Advanced Development starter project]
 
 [View the mobile layout](docs/images/campus-mobile.jpg)
 
-[Dependency compatibility review](docs/dependency-review.md)
+[Dependency and security review](docs/dependency-review.md)
+
+**Demo data only:** the current public API returns registration records including names and email addresses without authentication. It also permits event changes without authentication. Do not enter real participant information or treat this as a production registration service. See the security review before sharing the deployed demo.
 
 The starter supplied the original application and assignment material. Subsequent commits in this fork add a Render deployment configuration, server-sent event notifications, an MCP endpoint and related tests. The history attributes these commits to `oliwiakkm22`; the starter architecture should not be presented as independent work. The assignment instructions below are retained for context.
 
