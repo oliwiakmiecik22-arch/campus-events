@@ -2,8 +2,10 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink, RouterView } from 'vue-router';
 import ToastNotification from './components/ToastNotification.vue';
+import { getCapabilities } from './api/events.js';
 
 const toasts = ref([]);
+const publicEventManagement = ref(false);
 const seenNotificationIds = new Set();
 const toastTimers = new Map();
 let eventSource;
@@ -15,6 +17,7 @@ function dismissToast(id) {
 }
 
 onMounted(() => {
+  getCapabilities().then((capabilities) => { publicEventManagement.value = capabilities.publicEventManagement; }).catch(() => {});
   eventSource = new EventSource('/api/events/stream');
   eventSource.addEventListener('notification', (event) => {
     if (!event.lastEventId || seenNotificationIds.has(event.lastEventId)) return;
@@ -45,7 +48,7 @@ onUnmounted(() => {
     <nav>
       <RouterLink to="/">Events</RouterLink>
       <RouterLink to="/stats">Occupancy</RouterLink>
-      <RouterLink to="/events/new" class="button button--small">New event</RouterLink>
+      <RouterLink v-if="publicEventManagement" to="/events/new" class="button button--small">New event</RouterLink>
     </nav>
   </header>
   <main class="page">

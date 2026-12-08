@@ -1,5 +1,6 @@
 import { request } from './client.js';
 
+export const getCapabilities = () => request('/capabilities');
 export const getEvents = () => request('/events');
 export const getEvent = (id) => request(`/events/${id}`);
 export const createEvent = (event) => request('/events', { method: 'POST', body: event });

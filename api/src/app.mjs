@@ -6,6 +6,7 @@
 
 import express from 'express';
 import { EventEmitter } from 'node:events';
+import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DataTypes, Op, Sequelize, Transaction } from 'sequelize';
 import { createLogger, format, transports } from 'winston';
@@ -86,7 +87,7 @@ async function createRegistration(eventId, data) {
 
     const existing = await Registration.findOne({ where: { eventId: event.id, email: data.email }, transaction });
     if (existing) {
-      return { status: 409, error: { code: 'CONFLICT', message: `${data.email} is already registered for this event` } };
+      return { status: 409, error: { code: 'CONFLICT', message: 'This email is already registered for this event' } };
     }
 
     const count = await Registration.count({ where: { eventId: event.id }, transaction });
@@ -101,11 +102,14 @@ async function createRegistration(eventId, data) {
 
   if (outcome.error) return outcome;
   registrationEvents.emit('registered', { event: outcome.event, registration: outcome.registration });
-  logger.info('new registration for ' + outcome.event.title + ': ' + outcome.registration.name + ' <' + outcome.registration.email + '>');
+  logger.info('registration created', { eventId: outcome.event.id });
   return { status: outcome.status, registration: outcome.registration };
 }
 
 export function registerForEvent(eventId, data) {
+  if (env.secureDemo) {
+    return Promise.resolve({ status: 403, error: { code: 'DEMO_READ_ONLY', message: 'Registrations are disabled in this demo' } });
+  }
   const pending = registrationQueue.then(() => createRegistration(eventId, data));
   registrationQueue = pending.then(() => undefined, () => undefined);
   return pending;
@@ -128,6 +132,22 @@ app.use((req, res, next) => {
     });
   });
   next();
+});
+
+function requireAdmin(req, res, next) {
+  if (!env.secureDemo) return next();
+  const supplied = /^Bearer (.+)$/i.exec(req.get('authorization') || '')?.[1];
+  const expected = Buffer.from(env.adminApiToken || '');
+  const received = Buffer.from(supplied || '');
+  if (!supplied || expected.length !== received.length || !timingSafeEqual(expected, received)) {
+    res.set('WWW-Authenticate', 'Bearer realm="campus-events-admin"');
+    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Administrator authorization required' } });
+  }
+  next();
+}
+
+app.get('/api/capabilities', (_req, res) => {
+  res.json({ publicRegistrations: !env.secureDemo, publicAttendees: !env.secureDemo, publicEventManagement: !env.secureDemo });
 });
 
 app.get('/api/health', async (req, res) => {
@@ -234,7 +254,7 @@ app.get('/api/events/:id', async (req, res) => {
   res.status(200).json({ ...ev.toJSON(), registered: count, spotsLeft: Math.max(ev.capacity - count, 0) });
 });
 
-app.post('/api/events', async (req, res) => {
+app.post('/api/events', requireAdmin, async (req, res) => {
   const result = createEventSchema.safeParse(req.body);
   if (!result.success) {
     return res.status(400).json({
@@ -254,7 +274,7 @@ app.post('/api/events', async (req, res) => {
   res.status(201).location('/api/events/' + event.id).json(event);
 });
 
-app.patch('/api/events/:id', async (req, res, next) => {
+app.patch('/api/events/:id', requireAdmin, async (req, res, next) => {
   try {
     const p = idSchema.safeParse(req.params);
     if (!p.success) {
@@ -288,7 +308,7 @@ app.patch('/api/events/:id', async (req, res, next) => {
   }
 });
 
-app.delete('/api/events/:id', async (req, res) => {
+app.delete('/api/events/:id', requireAdmin, async (req, res) => {
   const p = idSchema.safeParse(req.params);
   if (!p.success) {
     return res.status(400).json({
@@ -307,7 +327,7 @@ app.delete('/api/events/:id', async (req, res) => {
   res.status(204).send();
 });
 
-app.get('/api/events/:id/registrations', async (req, res) => {
+app.get('/api/events/:id/registrations', requireAdmin, async (req, res) => {
   const p = idSchema.safeParse(req.params);
   if (!p.success) {
     return res.status(400).json({
@@ -451,9 +471,16 @@ export async function seedDemoData() {
     }
   ]);
 
-  await Registration.bulkCreate([
-    { eventId: 1, name: 'Ada Lovelace', email: 'ada@example.com' },
-    { eventId: 1, name: 'Grace Hopper', email: 'grace@example.com' },
-    { eventId: 2, name: 'Alan Turing', email: 'alan@example.com' }
-  ]);
+  const attendees = env.secureDemo
+    ? [
+        { eventId: 1, name: 'Sample Guest A', email: 'guest-a@example.invalid' },
+        { eventId: 1, name: 'Sample Guest B', email: 'guest-b@example.invalid' },
+        { eventId: 2, name: 'Sample Guest C', email: 'guest-c@example.invalid' }
+      ]
+    : [
+        { eventId: 1, name: 'Ada Lovelace', email: 'ada@example.com' },
+        { eventId: 1, name: 'Grace Hopper', email: 'grace@example.com' },
+        { eventId: 2, name: 'Alan Turing', email: 'alan@example.com' }
+      ];
+  await Registration.bulkCreate(attendees);
 }
