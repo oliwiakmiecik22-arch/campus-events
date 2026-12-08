@@ -2,6 +2,10 @@
 
 A student event application built from an [Advanced Development starter project](https://github.com/JelleOosterboschThomasMore/campus-events). Students can browse events and register; the repository includes a Vue frontend and an Express API.
 
+![Campus Events list with seeded demo events](docs/images/campus-desktop.jpg)
+
+[View the mobile layout](docs/images/campus-mobile.jpg)
+
 The starter supplied the original application and assignment material. Subsequent commits in this fork add a Render deployment configuration, server-sent event notifications, an MCP endpoint and related tests. The history attributes these commits to `oliwiakkm22`; the starter architecture should not be presented as independent work. The assignment instructions below are retained for context.
 
 
