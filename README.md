@@ -1,5 +1,18 @@
 # Campus Events
 
+A student event application built from an [Advanced Development starter project](https://github.com/JelleOosterboschThomasMore/campus-events). Students can browse events and register; the repository includes a Vue frontend and an Express API.
+
+![Campus Events list with seeded demo events](docs/images/campus-desktop.jpg)
+
+[View the mobile layout](docs/images/campus-mobile.jpg)
+
+[Dependency and security review](docs/dependency-review.md)
+
+**Demo data only:** the current public API returns registration records including names and email addresses without authentication. It also permits event changes without authentication. Do not enter real participant information or treat this as a production registration service. See the security review before sharing the deployed demo.
+
+The starter supplied the original application and assignment material. Subsequent commits in this fork add a Render deployment configuration, server-sent event notifications, an MCP endpoint and related tests. The history attributes these commits to `oliwiakkm22`; the starter architecture should not be presented as independent work. The assignment instructions below are retained for context.
+
+
 Starter project for **Advanced Development** (Thomas More – International Experience Design, year 3).
 
 A small but complete web app: students browse campus events and register for them.

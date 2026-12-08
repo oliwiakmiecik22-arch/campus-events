@@ -123,11 +123,13 @@ a { color: var(--accent); }
 
 /* Forms */
 .form { display: grid; gap: 1rem; }
-.form--wide { max-width: 36rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius); }
-.field { display: grid; gap: 0.3rem; }
+.form--wide { min-width: 0; max-width: 36rem; background: var(--surface); padding: 1.5rem; border-radius: var(--radius); }
+.field { display: grid; min-width: 0; gap: 0.3rem; }
 .field span { font-weight: 700; }
 .field em { font-weight: 400; color: var(--muted); }
 .field input, .field textarea {
+  min-width: 0;
+  width: 100%;
   font: inherit;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
@@ -136,7 +138,11 @@ a { color: var(--accent); }
   color: var(--ink);
 }
 .field small { color: var(--full); }
-.field-row { display: grid; gap: 1rem; grid-template-columns: 2fr 1fr; }
+.field-row { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+
+@media (max-width: 520px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+}
 
 .button {
   display: inline-block;
