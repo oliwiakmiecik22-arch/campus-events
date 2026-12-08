@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import App from '../src/App.vue';
 
+vi.mock('../src/api/events.js', () => ({ getCapabilities: vi.fn().mockResolvedValue({ publicEventManagement: true }) }));
+
 describe('App realtime notifications', () => {
   afterEach(() => vi.unstubAllGlobals());
 

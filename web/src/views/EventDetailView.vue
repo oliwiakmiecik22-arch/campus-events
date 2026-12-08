@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import { getEvent, getRegistrations } from '../api/events.js';
+import { getCapabilities, getEvent, getRegistrations } from '../api/events.js';
 import ErrorMessage from '../components/ErrorMessage.vue';
 import RegistrationForm from '../components/RegistrationForm.vue';
 import SeatMeter from '../components/SeatMeter.vue';
@@ -14,10 +14,12 @@ const props = defineProps({
 const event = ref(null);
 const registrations = ref([]);
 const error = ref(null);
+const capabilities = ref(null);
 
 async function load() {
   try {
-    [event.value, registrations.value] = await Promise.all([getEvent(props.id), getRegistrations(props.id)]);
+    [event.value, capabilities.value] = await Promise.all([getEvent(props.id), getCapabilities()]);
+    if (capabilities.value.publicAttendees) registrations.value = await getRegistrations(props.id);
   } catch (err) {
     error.value = err;
   }
@@ -37,17 +39,21 @@ onMounted(load);
       <p class="detail__where">{{ event.location }}</p>
       <p v-if="event.description" class="detail__description">{{ event.description }}</p>
 
+      <template v-if="capabilities?.publicAttendees">
       <h2 class="section-title">Who's coming</h2>
       <ul v-if="registrations.length" class="people">
         <li v-for="registration in registrations" :key="registration.id">{{ registration.name }}</li>
       </ul>
       <p v-else class="muted">Nobody yet. Be the first.</p>
+      </template>
+      <p v-else class="muted">Participant lists are private in this demo.</p>
     </div>
 
     <aside class="detail__side">
       <SeatMeter :capacity="event.capacity" :registered="event.registered" />
       <p v-if="isPast(event.startsAt)" class="muted">This event has already taken place.</p>
-      <RegistrationForm v-else :event-id="event.id" @registered="load" />
+      <RegistrationForm v-else-if="capabilities?.publicRegistrations" :event-id="event.id" @registered="load" />
+      <p v-else class="muted">Registration is disabled in this demo.</p>
     </aside>
   </article>
 </template>
