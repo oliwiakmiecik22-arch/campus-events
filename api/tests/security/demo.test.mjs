@@ -27,6 +27,16 @@ describe('secure demo policy', () => {
     assert.match(result.stderr, /ADMIN_API_TOKEN/);
   });
 
+  it('refuses the destructive seed command in secure demo mode', () => {
+    const result = spawnSync(process.execPath, ['src/seed.mjs'], {
+      cwd: process.cwd(),
+      env: { ...process.env, DB_STORAGE: ':memory:' },
+      encoding: 'utf8'
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Database reset is disabled/);
+  });
+
   it('advertises read-only public capabilities and permits event browsing', async () => {
     await db.Event.create(validEvent());
     const caps = await request(app).get('/api/capabilities');
